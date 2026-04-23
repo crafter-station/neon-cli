@@ -1,0 +1,14 @@
+{
+	"private": true,
+	"name": "neon-cli-monorepo",
+	"workspaces": ["packages/*"],
+	"scripts": {
+		"dev": "bun run --filter @crafter/neon-cli dev",
+		"build": "bun run --filter @crafter/neon-cli build",
+		"test": "bun run --filter @crafter/neon-cli test",
+		"check": "biome check --write ."
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.2.0"
+	}
+}

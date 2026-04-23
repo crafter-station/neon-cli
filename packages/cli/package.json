@@ -1,0 +1,28 @@
+{
+	"name": "@crafter/neon-cli",
+	"version": "0.0.1",
+	"description": "Agentic-first CLI for Neon — usage, projects, branches with the UX the dashboard wishes it had.",
+	"type": "module",
+	"main": "dist/index.js",
+	"bin": {
+		"neon": "dist/index.js"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"scripts": {
+		"dev": "bun run src/index.ts",
+		"build": "tsup",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@clack/prompts": "^1.2.0",
+		"commander": "^14.0.0"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.2.0",
+		"tsup": "^8.4.0",
+		"typescript": "^5.8.0"
+	}
+}
