@@ -1,5 +1,15 @@
 # neon-cli
 
+```
+  ███╗   ██╗███████╗ ██████╗ ███╗   ██╗
+  ████╗  ██║██╔════╝██╔═══██╗████╗  ██║
+  ██╔██╗ ██║█████╗  ██║   ██║██╔██╗ ██║
+  ██║╚██╗██║██╔══╝  ██║   ██║██║╚██╗██║
+  ██║ ╚████║███████╗╚██████╔╝██║ ╚████║
+  ╚═╝  ╚═══╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
+  neon cli v0.0.1 · agent-friendly usage & metrics
+```
+
 Agent-friendly CLI for [Neon](https://neon.tech). Answers the one question the dashboard won't: **where is my money going, by project, right now?**
 
 ```bash
