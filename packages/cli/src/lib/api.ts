@@ -163,6 +163,49 @@ export async function getProject(id: string): Promise<{ project: Project }> {
 	return neonFetch(`/projects/${id}`);
 }
 
+export type Branch = {
+	id: string;
+	project_id: string;
+	parent_id?: string;
+	parent_lsn?: string;
+	parent_timestamp?: string;
+	name: string;
+	current_state?: string;
+	pending_state?: string;
+	logical_size?: number;
+	creation_source?: string;
+	primary?: boolean;
+	default?: boolean;
+	protected?: boolean;
+	cpu_used_sec?: number;
+	compute_time_seconds?: number;
+	active_time_seconds?: number;
+	written_data_bytes?: number;
+	data_transfer_bytes?: number;
+	created_at?: string;
+	updated_at?: string;
+	last_reset_at?: string;
+};
+
+export async function listBranches(projectId: string): Promise<Branch[]> {
+	const all: Branch[] = [];
+	let cursor: string | undefined;
+	while (true) {
+		const res = await neonFetch<{
+			branches: Branch[];
+			pagination?: { cursor?: string };
+		}>(`/projects/${projectId}/branches`, {
+			query: { limit: 100, cursor },
+		});
+		const page = res.branches ?? [];
+		all.push(...page);
+		const next = res.pagination?.cursor;
+		if (page.length === 0 || !next || next === cursor) break;
+		cursor = next;
+	}
+	return all;
+}
+
 export async function listOrganizations(): Promise<Organization[]> {
 	const res = await neonFetch<{ organizations?: Organization[] }>(
 		"/users/me/organizations",

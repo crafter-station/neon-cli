@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { registerAuthCommands } from "./commands/auth.js";
 import { registerBillingCommands } from "./commands/billing.js";
+import { registerBranchCommands } from "./commands/branches.js";
 import { registerInvoiceCommands } from "./commands/invoice.js";
 import { registerOrgCommands } from "./commands/orgs.js";
 import { registerProjectCommands } from "./commands/projects.js";
@@ -23,6 +24,7 @@ program
 
 registerAuthCommands(program);
 registerProjectCommands(program);
+registerBranchCommands(program);
 registerOrgCommands(program);
 registerUsageCommands(program);
 registerBillingCommands(program);
