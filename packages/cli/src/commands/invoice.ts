@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import type { Command } from "commander";
 import {
 	type ConsumptionMetric,
-	type ProjectConsumption,
 	getConsumptionHistoryPerProject,
 	listOrganizations,
 	listProjects,
+	type ProjectConsumption,
 } from "../lib/api.js";
 import { isoZ } from "../lib/dates.js";
 import { truncate } from "../lib/format.js";
@@ -23,11 +23,11 @@ import {
 	yellow,
 } from "../lib/output.js";
 import {
-	type PlanName,
-	PLANS,
 	bytesToGb,
 	fmtUsd,
 	fmtUsd4,
+	PLANS,
+	type PlanName,
 	secondsToCuHours,
 } from "../lib/pricing.js";
 import { makeSpinner, type Spinner } from "../lib/spinner.js";
@@ -97,9 +97,14 @@ function parseMonth(s: string): { year: number; month: number } {
 	return { year, month };
 }
 
-function monthBounds(year: number, month: number): { from: string; to: string } {
+function monthBounds(
+	year: number,
+	month: number,
+): { from: string; to: string } {
 	const from = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
-	const to = new Date(Date.UTC(month === 12 ? year + 1 : year, month % 12, 1, 0, 0, 0, 0));
+	const to = new Date(
+		Date.UTC(month === 12 ? year + 1 : year, month % 12, 1, 0, 0, 0, 0),
+	);
 	return { from: isoZ(from), to: isoZ(to) };
 }
 
@@ -132,7 +137,9 @@ async function resolveOrgIdSilent(): Promise<string | undefined> {
 	try {
 		const projects = await listProjects();
 		const ids = Array.from(
-			new Set(projects.map((p) => p.org_id).filter((x): x is string => Boolean(x))),
+			new Set(
+				projects.map((p) => p.org_id).filter((x): x is string => Boolean(x)),
+			),
 		);
 		if (ids.length === 1) return ids[0];
 	} catch {
@@ -188,7 +195,11 @@ async function loadExpectedInvoice(opts: {
 	return out;
 }
 
-function deltaCell(actual: number, invoice: number | undefined, fractional = 6): string {
+function deltaCell(
+	actual: number,
+	invoice: number | undefined,
+	fractional = 6,
+): string {
 	if (invoice === undefined) return dim("—");
 	const diff = actual - invoice;
 	const abs = Math.abs(diff);
@@ -225,7 +236,10 @@ export function registerInvoiceCommands(program: Command): void {
 			"--expected <path>",
 			"path to a JSON file with the expected invoice line items (see README)",
 		)
-		.option("--expected-total <usd>", "expected invoice total in dollars (e.g. 38.38)")
+		.option(
+			"--expected-total <usd>",
+			"expected invoice total in dollars (e.g. 38.38)",
+		)
 		.option("--by-project", "also break down compute by project")
 		.action(
 			async (opts: {
@@ -281,9 +295,18 @@ export function registerInvoiceCommands(program: Command): void {
 					// Aggregate
 					const computeSec = aggregate(projects, "compute_unit_seconds");
 					const rootBytesMonth = aggregate(projects, "root_branch_bytes_month");
-					const childBytesMonth = aggregate(projects, "child_branch_bytes_month");
-					const restoreBytesMonth = aggregate(projects, "instant_restore_bytes_month");
-					const publicTransferBytes = aggregate(projects, "public_network_transfer_bytes");
+					const childBytesMonth = aggregate(
+						projects,
+						"child_branch_bytes_month",
+					);
+					const restoreBytesMonth = aggregate(
+						projects,
+						"instant_restore_bytes_month",
+					);
+					const publicTransferBytes = aggregate(
+						projects,
+						"public_network_transfer_bytes",
+					);
 					const privateTransferBytes = aggregate(
 						projects,
 						"private_network_transfer_bytes",
@@ -432,7 +455,8 @@ export function registerInvoiceCommands(program: Command): void {
 
 					// Main table
 					const hasInvoiceData = lines.some(
-						(l) => l.invoiceUsage !== undefined || l.invoiceAmount !== undefined,
+						(l) =>
+							l.invoiceUsage !== undefined || l.invoiceAmount !== undefined,
 					);
 					const usageDecimals = (units: string) =>
 						units === "CU·h" || units === "GB·mo" || units === "GB" ? 6 : 0;
@@ -470,7 +494,9 @@ export function registerInvoiceCommands(program: Command): void {
 								rate: fmtUsd4(l.rate),
 								amt: fmtUsd(l.amount),
 								invAmt:
-									l.invoiceAmount !== undefined ? fmtUsd(l.invoiceAmount) : dim("—"),
+									l.invoiceAmount !== undefined
+										? fmtUsd(l.invoiceAmount)
+										: dim("—"),
 								deltaA: deltaUsdCell(l.amount, l.invoiceAmount),
 							});
 						} else {
@@ -494,7 +520,9 @@ export function registerInvoiceCommands(program: Command): void {
 							rate: "",
 							amt: bold(fmtUsd(expectedTotal)),
 							invAmt:
-								expected.total !== undefined ? bold(fmtUsd(expected.total)) : dim("—"),
+								expected.total !== undefined
+									? bold(fmtUsd(expected.total))
+									: dim("—"),
 							deltaA:
 								expected.total !== undefined
 									? deltaUsdCell(expectedTotal, expected.total)
@@ -521,7 +549,10 @@ export function registerInvoiceCommands(program: Command): void {
 					}
 
 					if (opts.byProject) {
-						const perProject = aggregatePerProject(projects, "compute_unit_seconds");
+						const perProject = aggregatePerProject(
+							projects,
+							"compute_unit_seconds",
+						);
 						let nameById: Map<string, string> = new Map();
 						try {
 							const list = await listProjects(orgId);
@@ -544,7 +575,9 @@ export function registerInvoiceCommands(program: Command): void {
 							.map((p) => {
 								const cu = secondsToCuHours(p.value);
 								return {
-									name: bold(truncate(nameById.get(p.project_id) ?? p.project_id, 28)),
+									name: bold(
+										truncate(nameById.get(p.project_id) ?? p.project_id, 28),
+									),
 									id: dim(p.project_id),
 									cu: cu.toFixed(4),
 									amt: fmtUsd(cu * plan.computeUsdPerCuHour),

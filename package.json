@@ -1,7 +1,9 @@
 {
 	"private": true,
 	"name": "neon-cli-monorepo",
-	"workspaces": ["packages/*"],
+	"workspaces": [
+		"packages/*"
+	],
 	"scripts": {
 		"dev": "bun run --filter @crafter/neon-cli dev",
 		"build": "bun run --filter @crafter/neon-cli build",

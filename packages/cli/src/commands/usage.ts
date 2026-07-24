@@ -32,14 +32,19 @@ import { renderTable } from "../lib/table.js";
 
 type Globals = { json?: boolean; quiet?: boolean; org?: string };
 
-async function resolveOrgId(spin: Spinner, g: Globals): Promise<string | undefined> {
+async function resolveOrgId(
+	spin: Spinner,
+	g: Globals,
+): Promise<string | undefined> {
 	// Personal API keys: enumerate orgs.
 	try {
 		const orgs = await listOrganizations();
 		if (orgs.length === 1) {
 			const only = orgs[0];
 			if (only) {
-				spin.message(`fetching consumption ${dim(`(org: ${only.handle ?? only.id})`)}`);
+				spin.message(
+					`fetching consumption ${dim(`(org: ${only.handle ?? only.id})`)}`,
+				);
 				return only.id;
 			}
 		}
@@ -63,7 +68,9 @@ async function resolveOrgId(spin: Spinner, g: Globals): Promise<string | undefin
 	try {
 		const projects = await listProjects();
 		const orgIds = Array.from(
-			new Set(projects.map((p) => p.org_id).filter((x): x is string => Boolean(x))),
+			new Set(
+				projects.map((p) => p.org_id).filter((x): x is string => Boolean(x)),
+			),
 		);
 		if (orgIds.length === 1) {
 			const id = orgIds[0];
@@ -150,7 +157,9 @@ function timeframesByMetric(
 			}
 		}
 	}
-	return out.sort((a, b) => a.time_window_start.localeCompare(b.time_window_start));
+	return out.sort((a, b) =>
+		a.time_window_start.localeCompare(b.time_window_start),
+	);
 }
 
 function formatMetric(metric: ConsumptionMetric, value: number): string {

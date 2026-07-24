@@ -59,7 +59,8 @@ export function registerAuthCommands(program: Command): void {
 					await p.password({
 						message: "api key",
 						mask: "•",
-						validate: (v) => ((v ?? "").trim().length >= 20 ? undefined : "too short"),
+						validate: (v) =>
+							(v ?? "").trim().length >= 20 ? undefined : "too short",
 					}),
 				);
 			}
