@@ -1,0 +1,12 @@
+{
+  "projectTitle": "neon-cli",
+  "description": "Agent-friendly read-only CLI for Neon Postgres: per-project usage, billing totals, and invoice verification, published as @crafter/neon-cli",
+  "folders": [],
+  "excludeFolders": ["node_modules", "dist", ".next", "invoices", "proposals"],
+  "rules": [
+    "Install as @crafter/neon-cli, not neon-cli; the installed binary is `neon`",
+    "Authenticate first: `neon auth login` or export NEON_API_KEY",
+    "Output switches to JSON automatically when piped; `--json` forces it",
+    "This tool is read-only (usage, billing, listing); use the official neonctl to create branches or endpoints"
+  ]
+}

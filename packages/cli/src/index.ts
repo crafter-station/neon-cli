@@ -8,7 +8,7 @@ import { registerProjectCommands } from "./commands/projects.js";
 import { registerUsageCommands } from "./commands/usage.js";
 import { printBanner } from "./lib/banner.js";
 
-const VERSION = "0.0.1";
+const VERSION = "0.0.3";
 
 const program = new Command();
 

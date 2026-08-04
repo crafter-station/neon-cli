@@ -1,7 +1,25 @@
 {
 	"name": "@crafter/neon-cli",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"description": "Agentic-first CLI for Neon — usage, projects, branches with the UX the dashboard wishes it had.",
+	"keywords": [
+		"neon",
+		"postgres",
+		"postgresql",
+		"database",
+		"cli",
+		"branch",
+		"database-branching",
+		"serverless",
+		"neonctl",
+		"neonctl-alternative",
+		"usage",
+		"billing",
+		"consumption",
+		"agent-friendly"
+	],
+	"license": "MIT",
+	"homepage": "https://github.com/crafter-station/neon-cli#readme",
 	"type": "module",
 	"main": "dist/index.js",
 	"bin": {
@@ -16,12 +34,15 @@
 	},
 	"files": [
 		"dist",
-		"README.md"
+		"README.md",
+		"AGENTS.md",
+		"CLAUDE.md"
 	],
 	"scripts": {
 		"dev": "bun run src/index.ts",
 		"build": "tsup",
-		"test": "bun test"
+		"test": "bun test",
+		"prepublishOnly": "cp ../../README.md ./README.md && cp ../../LICENSE ./LICENSE"
 	},
 	"dependencies": {
 		"@clack/prompts": "^1.2.0",
