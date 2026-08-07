@@ -7,7 +7,7 @@
   ██║╚██╗██║██╔══╝  ██║   ██║██║╚██╗██║
   ██║ ╚████║███████╗╚██████╔╝██║ ╚████║
   ╚═╝  ╚═══╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝
-  neon cli v0.0.1 · agent-friendly usage & metrics
+  neon cli v0.0.3 · agent-friendly usage & metrics
 ```
 
 Agent-friendly CLI for [Neon](https://neon.tech). Answers the one question the dashboard won't: **where is my money going, by project, right now?**
@@ -41,7 +41,7 @@ next steps
 
 A colored, sortable, per-project breakdown of compute hours, storage, written bytes, and egress — in the terminal, in ~200ms, with `--json` for agents.
 
-> Status: `0.0.1`. Read-only commands (auth, projects, orgs, usage, billing, invoice). Writes (branches, endpoints, ops) are deliberately not here yet — see *Roadmap*.
+> Status: `0.0.3`. Read-only commands (auth, projects, orgs, usage, billing, invoice). Writes (branches, endpoints, ops) are deliberately not here yet — see *Roadmap*.
 
 ---
 
