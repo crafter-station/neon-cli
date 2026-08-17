@@ -18,7 +18,42 @@ export type RequestOptions = {
 	query?: Record<string, string | number | boolean | undefined | null>;
 	body?: unknown;
 	apiKey?: string;
+	/** Max retry attempts after the first try. Default 3 (4 total attempts). */
+	retries?: number;
 };
+
+const RETRY_BASE_MS = 200;
+const RETRY_CAP_MS = 2000;
+const DEFAULT_RETRIES = 3;
+
+function isRetryableStatus(status: number): boolean {
+	return status === 429 || status >= 500;
+}
+
+function parseRetryAfterMs(header: string | null): number | undefined {
+	if (header === null) return undefined;
+	const seconds = Number(header);
+	if (!Number.isInteger(seconds) || seconds < 0) return undefined;
+	return Math.min(seconds * 1000, RETRY_CAP_MS);
+}
+
+function backoffDelayMs(
+	attempt: number,
+	retryAfterHeader: string | null,
+): number {
+	const fromHeader = parseRetryAfterMs(retryAfterHeader);
+	if (fromHeader !== undefined) return fromHeader;
+	const jitter = Math.random() * RETRY_BASE_MS;
+	return Math.min(RETRY_BASE_MS * 2 ** attempt + jitter, RETRY_CAP_MS);
+}
+
+function errorMessageFromBody(parsed: unknown, status: number): string {
+	return (
+		(parsed && typeof parsed === "object" && "message" in parsed
+			? String((parsed as { message: unknown }).message)
+			: undefined) ?? `neon api ${status}`
+	);
+}
 
 function buildUrl(path: string, query?: RequestOptions["query"]): string {
 	const url = new URL(
@@ -45,32 +80,46 @@ export async function neonFetch<T = unknown>(
 			null,
 		);
 	}
-	const res = await fetch(buildUrl(path, opts.query), {
-		method: opts.method ?? "GET",
-		headers: {
-			accept: "application/json",
-			authorization: `Bearer ${apiKey}`,
-			...(opts.body ? { "content-type": "application/json" } : {}),
-		},
-		body: opts.body ? JSON.stringify(opts.body) : undefined,
-	});
-	const text = await res.text();
-	let parsed: unknown = null;
-	if (text) {
-		try {
-			parsed = JSON.parse(text);
-		} catch {
-			parsed = text;
+	const maxRetries = opts.retries ?? DEFAULT_RETRIES;
+	const url = buildUrl(path, opts.query);
+	let lastError: NeonApiError | undefined;
+
+	for (let attempt = 0; attempt <= maxRetries; attempt++) {
+		const res = await fetch(url, {
+			method: opts.method ?? "GET",
+			headers: {
+				accept: "application/json",
+				authorization: `Bearer ${apiKey}`,
+				...(opts.body ? { "content-type": "application/json" } : {}),
+			},
+			body: opts.body ? JSON.stringify(opts.body) : undefined,
+		});
+		const text = await res.text();
+		let parsed: unknown = null;
+		if (text) {
+			try {
+				parsed = JSON.parse(text);
+			} catch {
+				parsed = text;
+			}
 		}
+		if (res.ok) {
+			return parsed as T;
+		}
+		lastError = new NeonApiError(
+			res.status,
+			errorMessageFromBody(parsed, res.status),
+			parsed,
+		);
+		const canRetry = attempt < maxRetries && isRetryableStatus(res.status);
+		if (!canRetry) {
+			throw lastError;
+		}
+		const delayMs = backoffDelayMs(attempt, res.headers.get("Retry-After"));
+		await Bun.sleep(delayMs);
 	}
-	if (!res.ok) {
-		const message =
-			(parsed && typeof parsed === "object" && "message" in parsed
-				? String((parsed as { message: unknown }).message)
-				: undefined) ?? `neon api ${res.status}`;
-		throw new NeonApiError(res.status, message, parsed);
-	}
-	return parsed as T;
+
+	throw lastError as NeonApiError;
 }
 
 export type Organization = {
