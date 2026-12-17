@@ -41,7 +41,7 @@ next steps
 
 A colored, sortable, per-project breakdown of compute hours, storage, written bytes, and egress — in the terminal, in ~200ms, with `--json` for agents.
 
-> Status: `0.0.3`. Read-only commands (auth, projects, orgs, usage, billing, invoice). Writes (branches, endpoints, ops) are deliberately not here yet — see *Roadmap*.
+> Status: `0.0.3`. Read-only commands (auth, projects, orgs, branches, usage, billing, invoice). Writes (endpoints, ops) are deliberately not here yet — see *Roadmap*.
 
 ---
 
@@ -164,6 +164,19 @@ neon projects --org org_abc123
 neon projects --json | jq '.[].id'
 ```
 
+### `neon branches` — read-only branch listing
+
+```bash
+neon branches                              # branches across all projects
+neon branches --project shy-darkness-12345 # limit to one project
+neon branches --non-default-only           # hide root/default branches
+neon branches --org org_abc123             # filter projects by org
+neon branches --json                       # machine-readable branch list
+```
+
+Lists branch metadata across one or all projects. This is read-only; branch
+create/delete/reset remain on the Roadmap.
+
 ### `neon project-show <id>`
 
 Prints region, PG version, created/updated, and the **current billing-period running totals** from `GET /projects/{id}` (transfer / written / storage·hour / compute time).
@@ -235,7 +248,7 @@ packages/cli/
 
 ## Roadmap
 
-- `neon branches list/create/delete/reset`
+- `neon branches create/delete/reset`
 - `neon endpoints suspend/restart`
 - `neon connection-string` (script-friendly)
 - `neon set-context` (default project/org)
