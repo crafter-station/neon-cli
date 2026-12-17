@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { getApiKey } from "./config.js";
 
 const BASE_URL = "https://console.neon.tech/api/v2";
@@ -13,12 +14,92 @@ export class NeonApiError extends Error {
 	}
 }
 
+export type RetryMethod = "GET" | "POST" | "PATCH" | "DELETE" | "PUT" | "HEAD";
+
 export type RequestOptions = {
-	method?: "GET" | "POST" | "PATCH" | "DELETE" | "PUT";
+	method?: RetryMethod;
 	query?: Record<string, string | number | boolean | undefined | null>;
 	body?: unknown;
 	apiKey?: string;
+	/** Retries after the first attempt. Integer 0..MAX_RETRIES, default 3 (4 attempts). */
+	retries?: number;
+	/** Test seam: defaults to node:timers/promises setTimeout. */
+	sleep?: (ms: number) => Promise<void>;
 };
+
+const RETRY_BASE_MS = 200;
+const RETRY_CAP_MS = 2000;
+const DEFAULT_RETRIES = 3;
+export const MAX_RETRIES = 10;
+const IDEMPOTENT_METHODS: RetryMethod[] = ["GET", "HEAD"];
+
+function isRetryableStatus(status: number): boolean {
+	return status === 429 || status >= 500;
+}
+
+function isRetryableMethod(method: RetryMethod): boolean {
+	return IDEMPOTENT_METHODS.includes(method);
+}
+
+function resolveRetries(retries: number): number {
+	if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
+		throw new RangeError(
+			`retries must be an integer between 0 and ${MAX_RETRIES}, got ${retries}`,
+		);
+	}
+	return retries;
+}
+
+const IMF_FIXDATE_RE =
+	/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+const RFC850_DATE_RE =
+	/^[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/;
+const ASCTIME_DATE_RE =
+	/^[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/;
+
+function isHttpDate(value: string): boolean {
+	return (
+		IMF_FIXDATE_RE.test(value) ||
+		RFC850_DATE_RE.test(value) ||
+		ASCTIME_DATE_RE.test(value)
+	);
+}
+
+function parseHttpDateMs(value: string): number | undefined {
+	const asGmt = ASCTIME_DATE_RE.test(value) ? `${value} GMT` : value;
+	const at = Date.parse(asGmt);
+	return Number.isNaN(at) ? undefined : at;
+}
+
+export function parseRetryAfterMs(header: string | null): number | undefined {
+	if (header === null) return undefined;
+	const value = header.trim();
+	if (/^\d+$/.test(value)) return Number(value) * 1000;
+	if (!isHttpDate(value)) return undefined;
+	const at = parseHttpDateMs(value);
+	if (at === undefined) return undefined;
+	return Math.max(0, at - Date.now());
+}
+
+function retryDelayMs(
+	attempt: number,
+	retryAfterHeader: string | null,
+): number | undefined {
+	const fromHeader = parseRetryAfterMs(retryAfterHeader);
+	if (fromHeader !== undefined) {
+		return fromHeader > RETRY_CAP_MS ? undefined : fromHeader;
+	}
+	const jitter = Math.random() * RETRY_BASE_MS;
+	return Math.min(RETRY_BASE_MS * 2 ** attempt + jitter, RETRY_CAP_MS);
+}
+
+function errorMessageFromBody(parsed: unknown, status: number): string {
+	return (
+		(parsed && typeof parsed === "object" && "message" in parsed
+			? String((parsed as { message: unknown }).message)
+			: undefined) ?? `neon api ${status}`
+	);
+}
 
 function buildUrl(path: string, query?: RequestOptions["query"]): string {
 	const url = new URL(
@@ -45,32 +126,46 @@ export async function neonFetch<T = unknown>(
 			null,
 		);
 	}
-	const res = await fetch(buildUrl(path, opts.query), {
-		method: opts.method ?? "GET",
-		headers: {
-			accept: "application/json",
-			authorization: `Bearer ${apiKey}`,
-			...(opts.body ? { "content-type": "application/json" } : {}),
-		},
-		body: opts.body ? JSON.stringify(opts.body) : undefined,
-	});
-	const text = await res.text();
-	let parsed: unknown = null;
-	if (text) {
-		try {
-			parsed = JSON.parse(text);
-		} catch {
-			parsed = text;
+	const method = opts.method ?? "GET";
+	const maxRetries = resolveRetries(opts.retries ?? DEFAULT_RETRIES);
+	const retryable = isRetryableMethod(method);
+	const sleep = opts.sleep ?? ((ms: number) => delay(ms));
+	const url = buildUrl(path, opts.query);
+	const body = opts.body ? JSON.stringify(opts.body) : undefined;
+	const headers = {
+		accept: "application/json",
+		authorization: `Bearer ${apiKey}`,
+		...(opts.body ? { "content-type": "application/json" } : {}),
+	};
+
+	for (let attempt = 0; ; attempt++) {
+		const res = await fetch(url, { method, headers, body });
+		const text = await res.text();
+		let parsed: unknown = null;
+		if (text) {
+			try {
+				parsed = JSON.parse(text);
+			} catch {
+				parsed = text;
+			}
 		}
+		if (res.ok) {
+			return parsed as T;
+		}
+		const error = new NeonApiError(
+			res.status,
+			errorMessageFromBody(parsed, res.status),
+			parsed,
+		);
+		if (!retryable || !isRetryableStatus(res.status) || attempt >= maxRetries) {
+			throw error;
+		}
+		const delayMs = retryDelayMs(attempt, res.headers.get("Retry-After"));
+		if (delayMs === undefined) {
+			throw error;
+		}
+		await sleep(delayMs);
 	}
-	if (!res.ok) {
-		const message =
-			(parsed && typeof parsed === "object" && "message" in parsed
-				? String((parsed as { message: unknown }).message)
-				: undefined) ?? `neon api ${res.status}`;
-		throw new NeonApiError(res.status, message, parsed);
-	}
-	return parsed as T;
 }
 
 export type Organization = {
